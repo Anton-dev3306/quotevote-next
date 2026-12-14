@@ -9,6 +9,7 @@ import { DisplayAvatar } from "@/components/DisplayAvatar";
 import { GET_TAG, GET_TOP_POSTS, TAGS_QUERY } from "@/graphql/queries";
 import { createGraphQLVariables, extractPaginationData } from "@/lib/utils/pagination";
 import { parseApiDate } from "@/lib/utils/apiDate";
+import { sanitizeUrl } from "@/lib/utils/sanitizeUrl";
 import type { PaginatedPostsListData, Post } from "@/types/post";
 import type { LandingPagerProps, LandingPostCardProps, LandingSort } from "@/types/access";
 
@@ -55,7 +56,9 @@ function LandingPostCard({ post }: LandingPostCardProps) {
   const down = post.downvotes ?? 0;
   const comments = post.comments?.length ?? 0;
   const href = post.url || `/post/x/x/${post._id}`;
-  const domain = post.citationUrl ? sourceDomain(post.citationUrl) : "";
+  // Only plain http(s)/ftp citations are linked; anything else (javascript:, data:) is dropped.
+  const citationHref = post.citationUrl ? sanitizeUrl(post.citationUrl) : null;
+  const domain = citationHref ? sourceDomain(citationHref) : "";
   const creator = post.creator;
 
   return (
@@ -79,7 +82,7 @@ function LandingPostCard({ post }: LandingPostCardProps) {
           {tag && <span className={`qv-pub-chip qv-pub-chip-${color}`}># {tag}</span>}
           {domain && (
             <a
-              href={post.citationUrl ?? undefined}
+              href={citationHref ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="qv-pub-chip-outline max-lg:hidden!"

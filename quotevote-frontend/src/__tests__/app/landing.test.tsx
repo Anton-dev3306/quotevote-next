@@ -11,7 +11,13 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 
-const post = (id: string, title: string, upvotes: number, downvotes: number) => ({
+const post = (
+  id: string,
+  title: string,
+  upvotes: number,
+  downvotes: number,
+  citationUrl: string | null = id === "p1" ? "https://planning.gov/report" : null
+) => ({
   _id: id,
   userId: "u1",
   tagId: "t1",
@@ -23,7 +29,7 @@ const post = (id: string, title: string, upvotes: number, downvotes: number) => 
   bookmarkedBy: [],
   created: "2026-11-18T10:00:00.000Z",
   url: `/post/housing/${id}/${id}`,
-  citationUrl: id === "p1" ? "https://planning.gov/report" : null,
+  citationUrl,
   attribution: null,
   rejectedBy: [],
   approvedBy: [],
@@ -168,6 +174,23 @@ describe("Landing page (guests at /)", () => {
     ) as HTMLElement;
     expect(second).toHaveTextContent("Up votes:0");
     expect(second).toHaveTextContent("0 comments");
+  });
+
+  it.each([
+    "javascript://example.com/%0aalert(1)",
+    "JaVaScRiPt:void(0)",
+    "data:text/plain,qv",
+    "//example.com",
+  ])("does not link an unsafe stored citation (%s)", async (unsafe) => {
+    const [tags, , ...rest] = mocks();
+    render(<LandingPage />, {
+      mocks: [tags, postsMock("", [post("p3", "Unsafe source", 0, 0, unsafe)]), ...rest],
+    });
+    const card = (await screen.findByRole("link", { name: "Unsafe source" })).closest(
+      "article"
+    ) as HTMLElement;
+    expect(within(card).queryByRole("link", { name: /^source:/i })).not.toBeInTheDocument();
+    expect(card.querySelector('a[href^="javascript" i]')).toBeNull();
   });
 
   it("starts the search from ?q=, as the 404 search sends it", () => {
